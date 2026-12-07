@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Congress &amp; the Court: Appendix Timeline</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="draft-banner">TEST DO NOT SHARE</div>
+<div id="container">
+  <div id="title">
+    <h1>Congress &amp; the Court: Appendix Timeline</h1>
+  </div>
+  <div class="panel">
+    <div id="chart" class="chart"></div>
+    <div class="toolbar">
+      <span class="count" id="count" aria-live="polite"></span>
+      <input type="search" id="search" placeholder="Search" aria-label="Search laws">
+    </div>
+    <div id="table-wrap"></div>
+    <p class="footnote">Source placeholder</p>
+  </div>
+</div>
+
+<script>
+const CSV_FILE = "12.7 Law List Reduced to Significant SB Complete-SB.csv";
+
+/* ---------- CSV parsing (handles quoted fields, commas and newlines in quotes) ----------
+   Columns are read by position: the first column holds the citation, though its header
+   cell reads "1789". */
+const FIELDS = ["citation", "date", "description", "url", "keeping"];
+function parseCSV(text) {
+  text = text.replace(/^﻿/, "");
+  const rows = [];
+  let row = [], field = "", inQuotes = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (inQuotes) {
+      if (c === '"' && text[i + 1] === '"') { field += '"'; i++; }
+      else if (c === '"') inQuotes = false;
+      else field += c;
+    } else if (c === '"') inQuotes = true;
+    else if (c === ",") { row.push(field); field = ""; }
+    else if (c === "\n" || c === "\r") {
+      if (c === "\r" && text[i + 1] === "\n") i++;
+      row.push(field); rows.push(row); row = []; field = "";
+    } else field += c;
+  }
+  if (field !== "" || row.length) { row.push(field); rows.push(row); }
+  rows.shift(); /* header row */
+  return rows
+    .filter(r => r.some(v => v.trim() !== ""))
+    .map(r => Object.fromEntries(FIELDS.map((k, i) => [k, (r[i] || "").trim()])));
+}
+
+/* ---------- Helpers ---------- */
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+function highlight(text, q) {
+  const safe = esc(text).replace(/\n/g, "<br>");
+  if (!q) return safe;
+  const re = new RegExp("(" + esc(q).replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")", "gi");
+  return safe.replace(re, "<mark>$1</mark>");
+}
+
+/* "Keeping? Yes/No": Yes, No, or blank (shown as "Not marked") */
+const KEEP = ["Yes", "No", "Not marked"];
+const keepOf = r => /^y/i.test(r.keeping) ? "Yes" : /^n/i.test(r.keeping) ? "No" : "Not marked";
+const keepClass = v => v === "Yes" ? "yes" : v === "No" ? "no" : "unmarked";
+
+/* ---------- Table columns ---------- */
+const COLUMNS = [
+  { key: "date", label: "Date", cls: "num", sortable: true },
+  { key: "citation", label: "Citation", cls: "cite", sortable: true },
+  { key: "description", label: "Description", cls: "name" },
+  { key: "__keep", label: "Keeping?", cls: "stack", sortable: true },
+];
+const cellValue = (r, col) => r[col.key];
+
+function renderCell(r, col) {
+  const label = esc(col.label), v = cellValue(r, col);
+  if (col.key === "citation" && /^https?:\/\//i.test(r.url)) {
+    return `<td class="${col.cls}" data-label="${label}"><a href="${esc(r.url)}" target="_blank" rel="noopener">${highlight(v, query)}</a></td>`;
+  }
+  if (col.key === "__keep") {
+    return `<td class="${col.cls}" data-label="${label}"><span class="keep-name ${keepClass(v)}">${highlight(v, query)}</span></td>`;
+  }
+  return `<td class="${col.cls}" data-label="${label}">${highlight(v, query)}</td>`;
+}
+
+/* ---------- State ---------- */
+let DATA = [];
+let sortKey = "date", sortDir = 1, query = "";
+let activeDecade = null; /* decade picked by clicking a histogram bar, e.g. 1860 */
+
+const searchText = r => FIELDS.map(k => r[k]).join(" \u0000 ").toLowerCase();
+
+function render() {
+  const q = query.toLowerCase();
+  /* The chart shows every decade for the current search;
+     the table is further narrowed to the clicked decade, if any */
+  const chartRows = DATA.filter(r => !q || r.__search.includes(q));
+  let rows = activeDecade === null ? chartRows : chartRows.filter(r => decadeOf(r) === activeDecade);
+  if (sortKey) {
+    const col = COLUMNS.find(c => c.key === sortKey);
+    rows = rows.slice().sort((a, b) =>
+      (String(cellValue(a, col)).localeCompare(String(cellValue(b, col))) || a.date.localeCompare(b.date)) * sortDir);
+  }
+
+  const ncol = COLUMNS.length;
+  const head = `<tr>${COLUMNS.map(c =>
+    `<th${c.sortable ? ` data-key="${esc(c.key)}"` : ""}>${esc(c.label)}<span class="arrow">${sortKey === c.key ? (sortDir > 0 ? "▲" : "▼") : ""}</span></th>`
+  ).join("")}</tr>`;
+
+  const body = rows.length
+    ? rows.map(r => `<tr class="main">${COLUMNS.map(c => renderCell(r, c)).join("")}</tr>`).join("")
+    : `<tr><td class="empty" colspan="${ncol}">No match</td></tr>`;
+
+  renderChart(chartRows);
+  document.getElementById("count").innerHTML =
+    `Showing <strong>${rows.length}</strong> of <strong>${DATA.length}</strong> laws` +
+    (activeDecade === null ? "" : ` from the <strong>${activeDecade}s</strong> <button type="button" class="clear-decade">Show all decades</button>`);
+  document.getElementById("table-wrap").innerHTML = `<table><thead>${head}</thead><tbody>${body}</tbody></table>`;
+}
+
+/* ---------- Histogram: laws per decade, each bar stacked by "Keeping?" ----------
+   Counts the rows currently shown, so it follows the search box.
+   The decade axis always spans the whole dataset, so bars don't shift when filtering. */
+const decadeOf = r => { const y = parseInt(r.date, 10); return isNaN(y) ? null : Math.floor(y / 10) * 10; };
+
+function renderChart(rows) {
+  lastChartRows = rows;
+  const el = document.getElementById("chart");
+  const all = DATA.map(decadeOf).filter(d => d !== null);
+  if (!all.length) { el.innerHTML = ""; return; }
+  const first = Math.min(...all), last = Math.max(...all);
+  const decades = [];
+  for (let d = first; d <= last; d += 10) decades.push(d);
+  const counts = Object.fromEntries(decades.map(d => [d, Object.fromEntries(KEEP.map(l => [l, 0]))]));
+  rows.forEach(r => { const d = decadeOf(r); if (d !== null && counts[d]) counts[d][r.__keep]++; });
+  const totals = decades.map(d => KEEP.reduce((s, l) => s + counts[d][l], 0));
+
+  /* Y scale fixed at 0–50, so bar heights stay comparable while searching
+     (the busiest decade in the data has 40 laws) */
+  const top = 50, step = 25;
+
+  const W = Math.round(el.clientWidth) || 880, H = 120, /* drawn at the real width so text stays 10px */ m = { t: 16, r: 0, b: 22, l: 28 }; /* top room for the count labels */
+  const iw = W - m.l - m.r, ih = H - m.t - m.b;
+  /* Full width; each bar fills 70% of its decade, leaving a small gap between bars */
+  const slot = iw / decades.length, bw = Math.max(2, slot * 0.7);
+  const plotRight = m.l + slot * decades.length;
+  const y = v => m.t + ih - (v / top) * ih;
+
+  let grid = "";
+  for (let v = 0; v <= top; v += step) {
+    grid += `<line class="grid${v === 0 ? " base" : ""}" x1="${m.l}" x2="${plotRight}" y1="${y(v)}" y2="${y(v)}"/>` +
+            `<text class="tick" x="${m.l - 6}" y="${y(v) + 3}" text-anchor="end">${v}</text>`;
+  }
+  /* Label every few decades so labels never collide */
+  const every = slot < 14 ? 5 : slot < 22 ? 3 : slot < 45 ? 2 : 1;
+  const xLabels = decades.map((d, i) => i % every === 0
+    ? `<text class="tick" x="${m.l + slot * i + slot / 2}" y="${H - 6}" text-anchor="middle">${d}s</text>` : "").join("");
+
+  const bars = decades.map((d, i) => {
+    const x = m.l + slot * i + (slot - bw) / 2;
+    let acc = 0, segs = "";
+    const present = KEEP.filter(l => counts[d][l] > 0);
+    present.forEach(l => {
+      const v = counts[d][l], y0 = y(acc), y1 = y(acc + v);
+      const h = Math.max(1, y0 - y1); /* segments touch: no gap between colors */
+      segs += `<rect class="seg ${keepClass(l)}" x="${x}" y="${y1}" width="${bw}" height="${h}"/>`; /* square corners */
+      acc += v;
+    });
+    /* Count above the bar (skipped for empty decades, or when bars are too narrow to fit it) */
+    const label = totals[i] && slot >= 12
+      ? `<text class="bar-count" x="${x + bw / 2}" y="${y(totals[i]) - 4}" text-anchor="middle">${totals[i]}</text>` : "";
+    /* Full-height invisible hit target for the tooltip */
+    const sel = activeDecade === null ? "" : d === activeDecade ? " selected" : " dimmed";
+    return `<g class="bar${sel}" data-i="${i}" role="button" tabindex="0" aria-pressed="${d === activeDecade}" aria-label="${d}s: ${totals[i]} laws">${segs}${label}<rect class="hit" x="${m.l + slot * i}" y="${m.t}" width="${slot}" height="${ih}"/></g>`;
+  }).join("");
+
+  /* A legend only when more than one value is in the data */
+  const shownKeep = KEEP.filter(l => DATA.some(r => r.__keep === l));
+  const legend = shownKeep.length > 1
+    ? shownKeep.map(l => `<span class="key"><span class="swatch ${keepClass(l)}"></span>Keeping: ${esc(l)}</span>`).join("") : "";
+  el.innerHTML =
+    `<div class="chart-head"><span class="chart-title">Laws by decade</span><span class="legend">${legend}</span></div>
+     <div class="chart-plot">
+       <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Histogram of laws by decade, stacked by whether each law is being kept">${grid}${bars}${xLabels}</svg>
+       <div class="chart-tip" hidden></div>
+     </div>`;
+
+  const tip = el.querySelector(".chart-tip"), plot = el.querySelector(".chart-plot");
+  el.querySelectorAll("g.bar").forEach(g => {
+    g.addEventListener("mouseenter", () => {
+      const i = +g.dataset.i, d = decades[i];
+      g.classList.add("hover");
+      tip.innerHTML = `<strong>${d}s</strong> · ${totals[i]} law${totals[i] === 1 ? "" : "s"}` +
+        (shownKeep.length < 2 ? [] : shownKeep).map(l => `<div><span class="swatch ${keepClass(l)}"></span>Keeping: ${esc(l)} <strong>${counts[d][l]}</strong></div>`).join("");
+      tip.hidden = false;
+      const box = plot.getBoundingClientRect(), scale = box.width / W;
+      const cx = (m.l + slot * i + slot / 2) * scale;
+      tip.style.left = Math.min(Math.max(0, cx - tip.offsetWidth / 2), box.width - tip.offsetWidth) + "px";
+      tip.style.top = Math.max(0, y(totals[i]) * scale - tip.offsetHeight - 6) + "px";
+    });
+    g.addEventListener("mouseleave", () => { g.classList.remove("hover"); tip.hidden = true; });
+    /* Click a bar to show only that decade in the table; click it again to clear */
+    const pick = () => {
+      const d = decades[+g.dataset.i];
+      activeDecade = activeDecade === d ? null : d;
+      render();
+    };
+    g.addEventListener("click", pick);
+    g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } });
+  });
+}
+
+/* ---------- Events ---------- */
+document.getElementById("table-wrap").addEventListener("click", e => {
+  const th = e.target.closest("th[data-key]");
+  if (!th) return;
+  const key = th.dataset.key;
+  if (sortKey === key) sortDir = -sortDir;
+  else { sortKey = key; sortDir = 1; }
+  render();
+});
+document.getElementById("count").addEventListener("click", e => {
+  if (!e.target.closest(".clear-decade")) return;
+  activeDecade = null;
+  render();
+});
+document.getElementById("search").addEventListener("input", e => { query = e.target.value.trim(); render(); });
+let lastChartRows = [];
+let resizeTimer;
+window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => renderChart(lastChartRows), 100); });
+
+/* ---------- Load ---------- */
+fetch(encodeURI(CSV_FILE), { cache: "no-cache" })
+  .then(res => { if (!res.ok) throw new Error(`Could not load ${CSV_FILE} (${res.status})`); return res.text(); })
+  .then(text => {
+    DATA = parseCSV(text);
+    DATA.forEach(r => { r.__keep = keepOf(r); r.__search = searchText(r); });
+      render();
+  })
+  .catch(err => {
+    document.getElementById("table-wrap").innerHTML = `<div class="status">${esc(err.message)}</div>`;
+  });
+</script>
+</body>
+</html>
