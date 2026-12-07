@@ -187,8 +187,7 @@ td.donor, td.name { font-family: "Benton"; }
 
 /* Desktop: Citation is kept narrow and long citations wrap; Description takes the rest */
 @media (min-width: 641px) { td.cite { width: 20%; } td.name { width: 62%; } }
-td.cite a { color: #444; text-decoration: none; } /* dark grey */
-td.cite a:hover { text-decoration: underline; }
+td.cite a { color: #000; text-decoration: underline; }
 
 .party { white-space: nowrap; }
 .party-name { font-family: "BentonMedium"; }
@@ -263,7 +262,7 @@ td.empty { text-align: center; padding: 20px 8px; }
 .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
 .chart .grid { stroke: #e6e6e6; stroke-width: 1; }
 .chart .grid.base { stroke: #000; }
-.chart .tick { font-family: "Benton"; font-size: 10px; fill: #555; }
+.chart .tick { font-family: "Benton"; font-size: 10px; fill: #000; }
 .chart .hit { fill: transparent; cursor: default; }
 .chart g.bar.hover .seg { opacity: 0.8; }
 .chart-tip {
