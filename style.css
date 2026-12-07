@@ -1,16 +1,24 @@
+/* Benton Sans web fonts served by brennancenter.org (the site's Drupal theme).
+   Main text uses Benton-Regular (the site's Light looked too thin here). */
 @font-face {
   font-family: "Benton";
-  src: url("Benton Sans/Benton Sans Book.otf");
+  font-display: swap;
+  src: url("https://www.brennancenter.org/themes/custom/bcj/assets/fonts/benton/Benton-Regular.woff2") format("woff2"),
+       url("https://www.brennancenter.org/themes/custom/bcj/assets/fonts/benton/Benton-Regular.woff") format("woff");
 }
 
 @font-face {
   font-family: "BentonStrong";
-  src: url("Benton Sans/Benton Sans Bold.otf");
+  font-display: swap;
+  src: url("https://www.brennancenter.org/themes/custom/bcj/assets/fonts/benton/Benton-Bold.woff2") format("woff2"),
+       url("https://www.brennancenter.org/themes/custom/bcj/assets/fonts/benton/Benton-Bold.woff") format("woff");
 }
 
 @font-face {
   font-family: "BentonMedium";
-  src: url("Benton Sans/Benton Sans Medium.otf");
+  font-display: swap;
+  src: url("https://www.brennancenter.org/themes/custom/bcj/assets/fonts/benton/Benton-Regular.woff2") format("woff2"),
+       url("https://www.brennancenter.org/themes/custom/bcj/assets/fonts/benton/Benton-Regular.woff") format("woff");
 }
 
 :root {
