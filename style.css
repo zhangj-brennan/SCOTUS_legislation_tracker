@@ -18,7 +18,7 @@
   --text: #000000;
   --rule: #cccccc;
   --accent: #c8102e;
-  --max: 880px;
+  --max: 800px;
   --font-sans: "Benton", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --yellow: #ffcf01;
   --red: #ed1c24;
@@ -187,7 +187,8 @@ td.donor, td.name { font-family: "Benton"; }
 
 /* Desktop: Citation is kept narrow and long citations wrap; Description takes the rest */
 @media (min-width: 641px) { td.cite { width: 20%; } td.name { width: 62%; } }
-td.cite a { color: var(--blue); }
+td.cite a { color: #444; text-decoration: none; } /* dark grey */
+td.cite a:hover { text-decoration: underline; }
 
 .party { white-space: nowrap; }
 .party-name { font-family: "BentonMedium"; }
@@ -256,7 +257,7 @@ td.empty { text-align: center; padding: 20px 8px; }
 .swatch { display: inline-block; width: 10px; height: 10px; margin-right: 5px; vertical-align: -1px; }
 .legend .swatch { margin-right: 0; }
 .swatch.yes, .seg.yes { background: var(--yellow); fill: var(--yellow); }
-.swatch.no, .seg.no { background: #000; fill: #000; }
+.swatch.no, .seg.no { background: var(--both); fill: var(--both); } /* purple */
 .swatch.unmarked, .seg.unmarked { background: #6b6b6b; fill: #6b6b6b; }
 .chart-plot { position: relative; }
 .chart svg { display: block; width: 100%; height: auto; overflow: visible; }

@@ -11,6 +11,7 @@
 <div id="container">
   <div id="title">
     <h1>Congress &amp; the Court: Appendix Timeline</h1>
+    <p id="subtitle">Subtitle TK</p>
   </div>
   <div class="panel">
     <div id="chart" class="chart"></div>
@@ -90,7 +91,7 @@ function renderCell(r, col) {
 
 /* ---------- State ---------- */
 let DATA = [];
-let sortKey = "date", sortDir = 1, query = "";
+let sortKey = "date", sortDir = -1, query = ""; /* newest first on load */
 let activeDecade = null; /* decade picked by clicking a histogram bar, e.g. 1860 */
 
 const searchText = r => FIELDS.map(k => r[k]).join(" \u0000 ").toLowerCase();
@@ -144,7 +145,7 @@ function renderChart(rows) {
      (the busiest decade in the data has 40 laws) */
   const top = 50, step = 25;
 
-  const W = Math.round(el.clientWidth) || 880, H = 120, /* drawn at the real width so text stays 10px */ m = { t: 16, r: 0, b: 22, l: 28 }; /* top room for the count labels */
+  const W = Math.round(el.clientWidth) || 800, H = 120, /* drawn at the real width so text stays 10px */ m = { t: 16, r: 0, b: 22, l: 28 }; /* top room for the count labels */
   const iw = W - m.l - m.r, ih = H - m.t - m.b;
   /* Full width; each bar fills 70% of its decade, leaving a small gap between bars */
   const slot = iw / decades.length, bw = Math.max(2, slot * 0.7);
@@ -182,7 +183,7 @@ function renderChart(rows) {
   /* A legend only when more than one value is in the data */
   const shownKeep = KEEP.filter(l => DATA.some(r => r.__keep === l));
   const legend = shownKeep.length > 1
-    ? shownKeep.map(l => `<span class="key"><span class="swatch ${keepClass(l)}"></span>Keeping: ${esc(l)}</span>`).join("") : "";
+    ? shownKeep.map(l => `<span class="key"><span class="swatch ${keepClass(l)}"></span>${esc(l)}</span>`).join("") : "";
   el.innerHTML =
     `<div class="chart-head"><span class="chart-title">Laws by decade</span><span class="legend">${legend}</span></div>
      <div class="chart-plot">
