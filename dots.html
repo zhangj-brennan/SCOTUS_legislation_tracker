@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Congress &amp; the Court: 169 Laws by Decade</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  /* This page is narrower than the table page (800px) */
+  :root { --max: 600px; }
+  /* One square per law, stacked by decade */
+  .dot { fill: #711471; cursor: default; } /* hover shows a tooltip; blocks are not links */
+  .dot.hover { fill: #000; }
+  .chart .yaxis { stroke: #000; stroke-width: 1; }
+  .chart .axis-title { font-family: "Benton"; font-size: 12px; fill: #000; }
+  .footnote { font-family: "Benton"; font-size: 12px; margin-top: 8px; }
+  .dot-chart { padding-bottom: 6px; } /* source sits close under the chart (the table page leaves 26px for its toolbar) */
+  .footnote strong { font-family: "BentonStrong"; font-weight: normal; }
+  .dot-chart .chart-tip { white-space: normal; max-width: 260px; }
+</style>
+</head>
+<body>
+<div class="draft-banner">TEST DO NOT SHARE</div>
+<div id="container">
+  <div id="title">
+    <h1>Congress &amp; the Court: <span id="law-count">169</span> Laws by Decade</h1>
+  </div>
+  <div class="panel">
+    <div id="chart" class="chart dot-chart"></div>
+    <p class="footnote"><strong>Source:</strong> Brennan Center Analysis</p>
+  </div>
+</div>
+
+<script>
+const CSV_FILE = "12.7 Law List Reduced to Significant SB Complete-SB.csv";
+
+/* ---------- CSV parsing (same as index.html): columns read by position ---------- */
+const FIELDS = ["citation", "date", "description", "url", "keeping"];
+function parseCSV(text) {
+  text = text.replace(/^﻿/, "");
+  const rows = [];
+  let row = [], field = "", inQuotes = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (inQuotes) {
+      if (c === '"' && text[i + 1] === '"') { field += '"'; i++; }
+      else if (c === '"') inQuotes = false;
+      else field += c;
+    } else if (c === '"') inQuotes = true;
+    else if (c === ",") { row.push(field); field = ""; }
+    else if (c === "\n" || c === "\r") {
+      if (c === "\r" && text[i + 1] === "\n") i++;
+      row.push(field); rows.push(row); row = []; field = "";
+    } else field += c;
+  }
+  if (field !== "" || row.length) { row.push(field); rows.push(row); }
+  rows.shift(); /* header row */
+  return rows
+    .filter(r => r.some(v => v.trim() !== ""))
+    .map(r => Object.fromEntries(FIELDS.map((k, i) => [k, (r[i] || "").trim()])));
+}
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const decadeOf = r => { const y = parseInt(r.date, 10); return isNaN(y) ? null : Math.floor(y / 10) * 10; };
+
+let DATA = [];
+
+/* ---------- Dot chart: each law is one dot, stacked upward by date within its decade ---------- */
+function renderChart() {
+  const el = document.getElementById("chart");
+  const laws = DATA.filter(r => decadeOf(r) !== null);
+  if (!laws.length) { el.innerHTML = ""; return; }
+  const all = laws.map(decadeOf);
+  const first = Math.min(...all), last = Math.max(...all);
+  const decades = [];
+  for (let d = first; d <= last; d += 10) decades.push(d);
+  const stacks = Object.fromEntries(decades.map(d => [d, []]));
+  laws.forEach(r => stacks[decadeOf(r)].push(r));
+  decades.forEach(d => stacks[d].sort((a, b) => a.date.localeCompare(b.date))); /* oldest at the bottom */
+  const most = Math.max(...decades.map(d => stacks[d].length));
+
+  const W = Math.round(el.clientWidth) || 800; /* drawn at the real width so text stays 10px */
+  const m = { t: 10, r: 12, b: 38, l: 46 }; /* room for the axis numbers and the axis titles */
+  const iw = W - m.l - m.r;
+  const slot = iw / decades.length;
+  /* Squares up to 10px wide, shrinking on narrow screens so neighbouring columns never touch */
+  const r = Math.max(2, Math.min(5, slot * 0.35)), pitch = r * 2 + 2;
+  /* Each block spans its decade from tick to tick, less a 2px gap so neighbouring columns stay apart */
+  const bw = Math.max(1, slot - 2);
+  /* Y axis counts laws: the top is the busiest decade rounded up to a multiple of 5 */
+  const step = 5, top = Math.max(step, Math.ceil(most / step) * step);
+  const ih = top * pitch, H = m.t + ih + m.b;
+  const base = m.t + ih, plotRight = m.l + slot * decades.length;
+  const y = v => base - v * pitch; /* a stack of v dots reaches exactly y(v) */
+  let yAxis = `<line class="yaxis" x1="${m.l}" x2="${m.l}" y1="${y(top)}" y2="${base}"/>`;
+  for (let v = 0; v <= top; v += step) {
+    /* Gridline across the plot (behind the blocks), plus its tick and number */
+    if (v > 0) yAxis += `<line class="grid" x1="${m.l}" x2="${plotRight}" y1="${y(v)}" y2="${y(v)}"/>`;
+    yAxis += `<line class="yaxis" x1="${m.l - 4}" x2="${m.l}" y1="${y(v)}" y2="${y(v)}"/>` +
+             `<text class="tick" x="${m.l - 7}" y="${y(v) + 3}" text-anchor="end">${v}</text>`;
+  }
+
+  const every = slot < 14 ? 5 : slot < 22 ? 3 : slot < 45 ? 2 : 1;
+  const axis =
+    `<line class="grid base" x1="${m.l}" x2="${plotRight}" y1="${base}" y2="${base}"/>` +
+    decades.map((d, i) => {
+      const x = m.l + slot * i;
+      return `<line class="xtick" x1="${x}" x2="${x}" y1="${base}" y2="${base + 4}"/>` +
+        (i % every === 0 ? `<text class="tick" x="${x}" y="${base + 16}" text-anchor="middle">${d}</text>` : "");
+    }).join("") +
+    `<line class="xtick" x1="${plotRight}" x2="${plotRight}" y1="${base}" y2="${base + 4}"/>` + yAxis +
+    /* Axis titles: "Decade" centred under the years; "Number of Laws" up the left side */
+    `<text class="axis-title" x="${(m.l + plotRight) / 2}" y="${H - 4}" text-anchor="middle">Decade</text>` +
+    `<text class="axis-title" transform="translate(12 ${(y(top) + base) / 2}) rotate(-90)" text-anchor="middle">Number of Laws</text>`;
+
+  const placed = [];
+  const dots = decades.map((d, i) => stacks[d].map((law, j) => {
+    const cx = m.l + slot * i + slot / 2, cy = y(j) - pitch / 2;
+    placed.push({ law, cx, cy });
+    const k = placed.length - 1;
+    return `<rect class="dot" data-k="${k}" x="${cx - bw / 2}" y="${cy - r}" width="${bw}" height="${r * 2}" tabindex="0" aria-label="${esc(law.date)}: ${esc(law.citation)}"/>`;
+  }).join("")).join("");
+
+  el.innerHTML =
+    `<div class="chart-plot">
+       <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Chart of laws by decade, one square per law">${axis}${dots}</svg>
+       <div class="chart-tip" hidden></div>
+     </div>`;
+
+  /* Tooltip: date and citation of the dot under the pointer (or keyboard focus) */
+  const tip = el.querySelector(".chart-tip"), plot = el.querySelector(".chart-plot");
+  const show = c => {
+    const p = placed[+c.dataset.k];
+    c.classList.add("hover");
+    tip.innerHTML = `<strong>${esc(p.law.date)}</strong><div>${esc(p.law.citation)}</div>`;
+    tip.hidden = false;
+    const box = plot.getBoundingClientRect(), scale = box.width / W;
+    tip.style.left = Math.min(Math.max(0, p.cx * scale - tip.offsetWidth / 2), box.width - tip.offsetWidth) + "px";
+    const above = (p.cy - r) * scale - tip.offsetHeight - 6;
+    tip.style.top = (above >= 0 ? above : (p.cy + r) * scale + 6) + "px"; /* flip below near the top */
+  };
+  const hide = c => { c.classList.remove("hover"); tip.hidden = true; };
+  el.querySelectorAll("rect.dot").forEach(c => {
+    c.addEventListener("mouseenter", () => show(c));
+    c.addEventListener("mouseleave", () => hide(c));
+    c.addEventListener("focus", () => show(c));
+    c.addEventListener("blur", () => hide(c));
+  });
+}
+
+let resizeTimer;
+window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(renderChart, 100); });
+
+/* ---------- Load: only laws marked "Yes" under "Keeping?" ---------- */
+fetch(encodeURI(CSV_FILE), { cache: "no-cache" })
+  .then(res => { if (!res.ok) throw new Error(`Could not load ${CSV_FILE} (${res.status})`); return res.text(); })
+  .then(text => {
+    DATA = parseCSV(text).filter(r => /^y/i.test(r.keeping));
+    document.getElementById("law-count").textContent = DATA.length; /* keeps the title right if the CSV changes */
+    renderChart();
+  })
+  .catch(err => {
+    document.getElementById("chart").innerHTML = `<div class="status">${esc(err.message)}</div>`;
+  });
+</script>
+</body>
+</html>
