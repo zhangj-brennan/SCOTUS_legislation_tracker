@@ -74,7 +74,6 @@ const COLUMNS = [
   { key: "date", label: "Date", cls: "num", sortable: true },
   { key: "citation", label: "Citation", cls: "cite", sortable: true },
   { key: "description", label: "Description", cls: "name" },
-  { key: "__keep", label: "Keeping?", cls: "stack", sortable: true },
 ];
 const cellValue = (r, col) => r[col.key];
 
@@ -82,9 +81,6 @@ function renderCell(r, col) {
   const label = esc(col.label), v = cellValue(r, col);
   if (col.key === "citation" && /^https?:\/\//i.test(r.url)) {
     return `<td class="${col.cls}" data-label="${label}"><a href="${esc(r.url)}" target="_blank" rel="noopener">${highlight(v, query)}</a></td>`;
-  }
-  if (col.key === "__keep") {
-    return `<td class="${col.cls}" data-label="${label}"><span class="keep-name ${keepClass(v)}">${highlight(v, query)}</span></td>`;
   }
   return `<td class="${col.cls}" data-label="${label}">${highlight(v, query)}</td>`;
 }
@@ -94,7 +90,7 @@ let DATA = [];
 let sortKey = "date", sortDir = -1, query = ""; /* newest first on load */
 let activeDecade = null; /* decade picked by clicking a histogram bar, e.g. 1860 */
 
-const searchText = r => FIELDS.map(k => r[k]).join(" \u0000 ").toLowerCase();
+const searchText = r => FIELDS.filter(k => k !== "keeping").map(k => r[k]).join(" \u0000 ").toLowerCase();
 
 function render() {
   const q = query.toLowerCase();
@@ -141,9 +137,9 @@ function renderChart(rows) {
   rows.forEach(r => { const d = decadeOf(r); if (d !== null && counts[d]) counts[d][r.__keep]++; });
   const totals = decades.map(d => KEEP.reduce((s, l) => s + counts[d][l], 0));
 
-  /* Y scale fixed at 0–50, so bar heights stay comparable while searching
-     (the busiest decade in the data has 40 laws) */
-  const top = 50, step = 25;
+  /* Y scale fixed at 0–25, so bar heights stay comparable while searching
+     (the busiest decade among the kept laws has 23) */
+  const top = 25, step = 25;
 
   const W = Math.round(el.clientWidth) || 800, H = 120, /* drawn at the real width so text stays 10px */ m = { t: 16, r: 0, b: 22, l: 28 }; /* top room for the count labels */
   const iw = W - m.l - m.r, ih = H - m.t - m.b;
@@ -239,7 +235,8 @@ window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer
 fetch(encodeURI(CSV_FILE), { cache: "no-cache" })
   .then(res => { if (!res.ok) throw new Error(`Could not load ${CSV_FILE} (${res.status})`); return res.text(); })
   .then(text => {
-    DATA = parseCSV(text);
+    /* Only laws marked "Yes" under "Keeping?" are shown */
+    DATA = parseCSV(text).filter(r => keepOf(r) === "Yes");
     DATA.forEach(r => { r.__keep = keepOf(r); r.__search = searchText(r); });
       render();
   })

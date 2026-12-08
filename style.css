@@ -263,7 +263,7 @@ td.empty { text-align: center; padding: 20px 8px; }
 .legend .key { display: inline-flex; align-items: center; gap: 5px; }
 .swatch { display: inline-block; width: 10px; height: 10px; margin-right: 5px; vertical-align: -1px; }
 .legend .swatch { margin-right: 0; }
-.swatch.yes, .seg.yes { background: var(--yellow); fill: var(--yellow); }
+.swatch.yes, .seg.yes { background: #711471; fill: #711471; } /* purple */
 .swatch.no, .seg.no { background: var(--both); fill: var(--both); } /* purple */
 .swatch.unmarked, .seg.unmarked { background: #6b6b6b; fill: #6b6b6b; }
 .chart-plot { position: relative; }
