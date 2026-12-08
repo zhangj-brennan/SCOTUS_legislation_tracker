@@ -24,7 +24,7 @@
 :root {
   --bg: #ffffff;
   --text: #000000;
-  --rule: #cccccc;
+  --rule: #000000;
   --accent: #c8102e;
   --max: 800px;
   --font-sans: "Benton", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -53,8 +53,16 @@ body {
   padding: 0 16px;
 }
 
+/* The title sticks to the top while scrolling, just under the draft banner.
+   When the banner is removed, set --banner-h to 0. */
+:root { --banner-h: 26px; }
 #title {
-  border-top: 2px solid #000;
+  position: sticky;
+  top: var(--banner-h);
+  z-index: 9;
+  background: var(--bg);
+  box-shadow: 0 -4px 0 var(--bg); /* covers any sliver between it and the banner */
+  border-top: 3px solid #000;
   padding-top: 6px;
 }
 
@@ -72,7 +80,7 @@ h1 {
 }
 
 .panel {
-  margin-top: 20px;
+  margin-top: 0; /* the space above the chart is the chart's own top padding, so it stays when the chart sticks */
 }
 
 /* ---------------- Filter button groups (label to the left of the buttons) ---------------- */
@@ -128,7 +136,9 @@ h1 {
   align-items: center;
   justify-content: space-between;   /* count on the left, search box on the right */
   gap: 8px 16px;
-  margin: 18px 0 6px;
+  margin: 0;
+  padding: 6px 0;               /* padding, not margin, so the sticky toolbar's white covers the gap */
+  background: var(--bg);
 }
 
 #search {
@@ -150,6 +160,11 @@ h1 {
 .count { font-family: "Benton"; font-size: 12px; }
 .count strong { font-family: "BentonStrong"; font-weight: normal; }
 #search::placeholder { color: #000; opacity: 0.5; }
+/* Desktop: the search box drops down to sit at the right end of the table's header row.
+   It stays outside the table, which is redrawn on every keystroke, so typing keeps focus. */
+@media (min-width: 641px) {
+  .toolbar #search { position: absolute; right: 0; top: calc(100% - 3px); }
+}
 #search:focus { outline: none; }
 
 mark { background: var(--yellow); color: #000; padding: 0; }
@@ -157,7 +172,8 @@ mark { background: var(--yellow); color: #000; padding: 0; }
 /* ---------------- Table ---------------- */
 table {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate; /* not collapse: collapsed row borders can paint over a sticky header */
+  border-spacing: 0;
   font-family: "Benton";
   font-size: 13px;
 }
@@ -175,7 +191,23 @@ th {
   text-transform: uppercase;
   letter-spacing: 0.06em;
   vertical-align: bottom;
-  border-bottom: 2px solid #000;
+  border-bottom: 0;
+  padding-bottom: 10px;
+  /* The 2px rule is drawn as a shadow: a collapsed border would not stay with a sticky cell */
+  box-shadow: inset 0 -2px 0 #000;
+  background: var(--bg);
+}
+
+/* Desktop: the toolbar and table header stack under the sticky title while the rows scroll.
+   Their heights are measured by the page script (--title-h, --toolbar-h).
+   Phones skip this, to leave room for the rows. */
+@media (min-width: 641px) {
+  /* Each sticky part also paints a 4px band of white upward, tucked under the part above,
+     so no sliver of scrolling rows shows through a fractional-pixel gap */
+  .toolbar { position: sticky; z-index: 8; top: calc(var(--banner-h) + var(--title-h, 41px));
+             box-shadow: 0 -4px 0 var(--bg); }
+  th       { position: sticky; z-index: 7; top: calc(var(--banner-h) + var(--title-h, 41px) + var(--toolbar-h, 27px));
+             box-shadow: inset 0 -2px 0 #000, 0 -4px 0 var(--bg); }
 }
 th[data-key] { cursor: pointer; user-select: none; } /* only the amount column sorts */
 th .arrow { display: inline-block; width: 10px; margin-left: 4px; }
@@ -251,13 +283,15 @@ td.empty { text-align: center; padding: 20px 8px; }
   color: #fff;
   font-family: "BentonStrong";
   font-size: 11px;
+  line-height: 14px;
+  height: var(--banner-h); /* 6px + 14px + 6px, so the sticky title can sit right under it */
   letter-spacing: 0.06em;
   text-align: center;
 }
 
 /* ---------------- Histogram: laws by decade ---------------- */
-.chart { margin: 18px 0 4px; }
-.chart-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; margin-bottom: 6px; }
+.chart { margin: 0; padding: 33px 0 26px; background: var(--bg); } /* padding, not margin, so the sticky chart's white covers the gaps */
+.chart-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; margin-bottom: 0; }
 .chart-title { font-family: "BentonStrong"; font-size: 9px; letter-spacing: 0.06em; text-transform: uppercase; }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 11px; }
 .legend .key { display: inline-flex; align-items: center; gap: 5px; }
@@ -271,6 +305,7 @@ td.empty { text-align: center; padding: 20px 8px; }
 .chart .grid { stroke: #e6e6e6; stroke-width: 1; }
 .chart .grid.base { stroke: #000; }
 .chart .tick { font-family: "Benton"; font-size: 10px; fill: #000; }
+.chart .xtick { stroke: #000; stroke-width: 1; }
 .chart .hit { fill: transparent; cursor: default; }
 .chart g.bar.hover .seg { opacity: 0.8; }
 .chart-tip {
