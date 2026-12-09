@@ -322,14 +322,16 @@ function renderChart(records) {
 
 
 /* =====================================================================================
-   9. STICKY LAYOUT: measures title and toolbar heights so they stack when scrolling.
+   9. STICKY LAYOUT: measures title, chart and toolbar heights so they stack when scrolling.
    ===================================================================================== */
 
-/* Sets --title-h and --toolbar-h (used by style.css) from the real element heights. */
+/* Sets --title-h, --chart-h and --toolbar-h (used by style.css) from the real element heights. */
 function setStickyOffsets() {
   const root = document.documentElement.style;
-  root.setProperty("--title-h", document.getElementById("title").getBoundingClientRect().height + "px");
-  root.setProperty("--toolbar-h", document.querySelector(".toolbar").getBoundingClientRect().height + "px");
+  const h = el => el.getBoundingClientRect().height + "px";
+  root.setProperty("--title-h", h(document.getElementById("title")));
+  root.setProperty("--chart-h", h(document.getElementById("chart")));
+  root.setProperty("--toolbar-h", h(document.querySelector(".toolbar")));
 }
 
 
@@ -359,12 +361,12 @@ document.getElementById("search").addEventListener("input", e => {
   render();
 });
 
-/* On resize: re-measure sticky offsets now; redraw the chart once resizing pauses. */
+/* On resize: re-measure sticky offsets now; redraw the chart and re-measure once resizing pauses. */
 let resizeTimer;
 window.addEventListener("resize", () => {
   setStickyOffsets();
   clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(() => renderChart(state.chartRecords || []), 100);
+  resizeTimer = setTimeout(() => { renderChart(state.chartRecords || []); setStickyOffsets(); }, 100);
 });
 
 
