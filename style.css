@@ -53,15 +53,13 @@ body {
   padding: 0 16px;
 }
 
-/* The title sticks to the top while scrolling, just under the draft banner.
-   When the banner is removed, set --banner-h to 0. */
-:root { --banner-h: 26px; }
+/* The title sticks to the top while scrolling */
 #title {
   position: sticky;
-  top: var(--banner-h);
+  top: 0;
   z-index: 9;
   background: var(--bg);
-  box-shadow: 0 -4px 0 var(--bg); /* covers any sliver between it and the banner */
+  box-shadow: 0 -4px 0 var(--bg); /* covers any sliver above it */
   border-top: 3px solid #000;
   padding-top: 6px;
 }
@@ -204,9 +202,9 @@ th {
 @media (min-width: 641px) {
   /* Each sticky part also paints a 4px band of white upward, tucked under the part above,
      so no sliver of scrolling rows shows through a fractional-pixel gap */
-  .toolbar { position: sticky; z-index: 8; top: calc(var(--banner-h) + var(--title-h, 41px));
+  .toolbar { position: sticky; z-index: 8; top: var(--title-h, 41px);
              box-shadow: 0 -4px 0 var(--bg); }
-  th       { position: sticky; z-index: 7; top: calc(var(--banner-h) + var(--title-h, 41px) + var(--toolbar-h, 27px));
+  th       { position: sticky; z-index: 7; top: calc(var(--title-h, 41px) + var(--toolbar-h, 27px));
              box-shadow: inset 0 -2px 0 #000, 0 -4px 0 var(--bg); }
 }
 th[data-key] { cursor: pointer; user-select: none; } /* only the amount column sorts */
@@ -273,22 +271,6 @@ td.empty { text-align: center; padding: 20px 8px; }
   tr.main { border-bottom: 1px solid var(--rule); }
 }
 
-/* ---------------- Draft banner, sticks to the top while scrolling (remove before publishing) ---------------- */
-.draft-banner {
-  position: sticky;
-  top: 0;
-  z-index: 10;
-  padding: 6px 16px;
-  background: #6b6b6b;
-  color: #fff;
-  font-family: "BentonStrong";
-  font-size: 11px;
-  line-height: 14px;
-  height: var(--banner-h); /* 6px + 14px + 6px, so the sticky title can sit right under it */
-  letter-spacing: 0.06em;
-  text-align: center;
-}
-
 /* ---------------- Histogram: laws by decade ---------------- */
 .chart { margin: 0; padding: 33px 0 26px; background: var(--bg); } /* padding, not margin, so the sticky chart's white covers the gaps */
 .chart-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; margin-bottom: 0; }
@@ -305,7 +287,7 @@ td.empty { text-align: center; padding: 20px 8px; }
 .chart .grid { stroke: #e6e6e6; stroke-width: 1; }
 .chart .grid.base { stroke: #000; }
 .chart .tick { font-family: "Benton"; font-size: 10px; fill: #000; }
-.chart .xtick { stroke: #000; stroke-width: 1; }
+.chart .xtick, .chart .ytick { stroke: #000; stroke-width: 1; }
 .chart .hit { fill: transparent; cursor: default; }
 .chart g.bar.hover .seg { opacity: 0.8; }
 .chart-tip {
