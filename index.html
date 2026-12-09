@@ -72,7 +72,6 @@ const state = {
   sortKey: "date",    /* column being sorted */
   sortDir: -1,        /* 1 = ascending, -1 = descending (newest first on load) */
   activeDecade: null, /* decade picked in the chart, e.g. 1860; null = all */
-  host: { active: false, top: 0 }, /* host-sized embed: on, and the iframe's top on the host's screen */
 };
 
 
@@ -202,7 +201,6 @@ function render() {
   renderCount(rows.length);
   renderTable(rows);
   setStickyOffsets(); /* the count line can wrap */
-  pinToHost();        /* new table header cells need moving into place when embedded */
 }
 
 /* Writes "Showing X of Y laws", plus the picked decade and a clear button. */
@@ -368,85 +366,30 @@ let resizeTimer;
 window.addEventListener("resize", () => {
   setStickyOffsets();
   clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(() => { renderChart(state.chartRecords || []); setStickyOffsets(); pinToHost(); }, 100);
+  resizeTimer = setTimeout(() => { renderChart(state.chartRecords || []); setStickyOffsets(); }, 100);
 });
 
 
 /* =====================================================================================
-   11. HOST-SIZED EMBED: used with the Drupal embed script, nothing changes without it.
-   The host sends the iframe's position on every scroll; this page reports its full height
-   (the host makes the iframe that tall, so nothing scrolls inside it) and moves the pinned
-   parts down with transforms to keep them on the host's screen.
-   Message types match the AI tracker's, so the same host script works.
+   11. EMBED SCROLL LOCK: when embedded in an iframe, scrolling stays locked until the
+   iframe fills the screen, so the host page scrolls first, then the laws scroll inside.
    ===================================================================================== */
 
-/* Space covered by the host site's fixed header, from ?offset= (e.g. 2.75rem; rem = 16px, px also works). */
-const HOST_OFFSET = (() => {
-  const m = (new URLSearchParams(location.search).get("offset") || "").trim().match(/^(\d*\.?\d+)\s*(rem|em|px)?$/i);
-  return m ? parseFloat(m[1]) * (/r?em/i.test(m[2] || "") ? 16 : 1) : 0;
-})();
-
-/* Desktop layout: the chart and table header are pinned too (matches style.css). */
-const DESKTOP = window.matchMedia("(min-width: 641px)");
-
-/* Sends this page's full height to the host. */
-function reportHeight() {
-  const c = document.getElementById("container");
-  const h = c.getBoundingClientRect().bottom + parseFloat(getComputedStyle(c).marginBottom);
-  parent.postMessage({ type: "tracker-height", height: Math.ceil(h) }, "*");
-}
-
-/* Stacks the pinned parts at the top of the host's screen; they stop together at the end of the table.
-   Desktop: title, chart, toolbar, table header. Phones: title, toolbar. */
-function pinToHost() {
-  if (!state.host.active) return;
-  const title = document.getElementById("title"), chart = document.getElementById("chart");
-  const toolbar = document.querySelector(".toolbar"), thead = document.querySelector("thead");
-  const pinned = [title, DESKTOP.matches && chart, toolbar, DESKTOP.matches && thead].filter(Boolean);
-
-  /* The header row moves via its cells; every other part moves itself */
-  const setShift = (el, s) => {
-    el.dataset.shift = s;
-    (el === thead ? [...thead.querySelectorAll("th")] : [el]).forEach(t => { t.style.transform = s ? `translateY(${s}px)` : ""; });
+/* A fixed, invisible probe covers the top of the iframe's view, no taller than ~70% of the
+   device screen (so it can fit on screen even when the iframe is taller than the window).
+   Unlocked once at least 95% of it is visible on the host page. */
+if (window.self !== window.top && "IntersectionObserver" in window) {
+  const probe = document.createElement("div");
+  const sizeProbe = () => {
+    const h = Math.min(window.innerHeight, Math.round((screen.availHeight || window.innerHeight) * 0.7));
+    probe.style.cssText = `position: fixed; top: 0; left: 0; right: 0; height: ${h}px; pointer-events: none; visibility: hidden;`;
   };
-  /* Unpinned parts (e.g. chart after switching to phone width) go back to their place */
-  [title, chart, toolbar, thead].forEach(el => { if (el && !pinned.includes(el)) setShift(el, 0); });
-
-  /* Natural positions: undo each part's current shift (the thead itself is never shifted) */
-  const boxes = pinned.map(el => {
-    const r = el.getBoundingClientRect();
-    return { el, top: r.top - (el === thead ? 0 : +(el.dataset.shift || 0)), h: r.height };
-  });
-  const stackH = boxes.reduce((sum, b) => sum + b.h, 0);
-  const tableEnd = document.getElementById("table-wrap").getBoundingClientRect().bottom;
-
-  /* y: how far the host has scrolled past this page's top, capped so the stack ends with the table */
-  const y = Math.min(Math.max(0, -state.host.top), tableEnd - stackH);
-  let above = 0;
-  boxes.forEach(b => { setShift(b.el, Math.max(0, y + above - b.top)); above += b.h; });
-}
-
-if (window.self !== window.top) {
-  /* Announce the height until the host script answers (it may load after the iframe). Stops after ~30s. */
-  let tries = 0;
-  const announce = setInterval(() => {
-    if (state.host.active || ++tries > 30) return clearInterval(announce);
-    reportHeight();
-  }, 1000);
-
-  /* Host message: switch to host-sized mode on the first one, then re-pin on every scroll */
-  window.addEventListener("message", e => {
-    if (e.source !== window.parent || !e.data || e.data.type !== "tracker-host") return;
-    if (!state.host.active) {
-      state.host.active = true;
-      document.documentElement.classList.add("host-sized");
-      window.scrollTo(0, 0);
-      new ResizeObserver(() => { reportHeight(); pinToHost(); }).observe(document.getElementById("container"));
-      reportHeight();
-    }
-    state.host.top = e.data.top - (typeof e.data.offset === "number" ? e.data.offset : HOST_OFFSET);
-    pinToHost();
-  });
+  sizeProbe();
+  window.addEventListener("resize", sizeProbe);
+  document.body.appendChild(probe);
+  new IntersectionObserver(([entry]) => {
+    document.documentElement.classList.toggle("scroll-locked", entry.intersectionRatio < 0.95);
+  }, { threshold: [0, 0.25, 0.5, 0.75, 0.9, 0.95, 1] }).observe(probe);
 }
 
 
