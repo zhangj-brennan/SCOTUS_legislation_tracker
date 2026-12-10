@@ -165,6 +165,23 @@ h1 {
 }
 #search:focus { outline: none; }
 
+/* Phones only: sort menu beside the search box, styled to match it */
+#sort-mobile {
+  display: none;
+  font-family: "Benton";
+  font-size: 12px;
+  line-height: 1.2;
+  color: #000;
+  height: calc(1.2em + 8px);
+  padding: 3px 22px 3px 8px;
+  border: 1px solid #000;
+  border-radius: 0;
+  -webkit-appearance: none;
+  appearance: none;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5' viewBox='0 0 8 5'%3E%3Cpath d='M0 0h8L4 5z' fill='%23000'/%3E%3C/svg%3E") no-repeat right 8px center / 8px 5px;
+}
+#sort-mobile:focus { outline: none; }
+
 mark { background: var(--yellow); color: #000; padding: 0; }
 
 /* ---------------- Table ---------------- */
@@ -271,7 +288,9 @@ td.empty { text-align: center; padding: 20px 8px; }
 
 /* Phones: stack each donor as a card so nothing scrolls sideways */
 @media (max-width: 640px) {
-  .toolbar #search { flex: 1 1 100%; width: auto; min-width: 0; }
+  .toolbar .count { flex: 1 1 100%; }   /* count on its own line; search and sort share the next */
+  .toolbar #search { flex: 1 1 0; width: auto; min-width: 0; }
+  .toolbar #sort-mobile { display: block; flex: 0 0 auto; }
   thead { display: none; }
   table, tbody { display: block; }
   tbody { border-top: 2px solid #000; }

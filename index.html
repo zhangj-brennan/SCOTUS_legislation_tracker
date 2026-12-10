@@ -16,6 +16,10 @@
     <div class="toolbar">
       <span class="count" id="count" aria-live="polite"></span>
       <input type="search" id="search" placeholder="Search" aria-label="Search laws">
+      <select id="sort-mobile" aria-label="Sort by date">
+        <option value="-1">Newest first</option>
+        <option value="1">Oldest first</option>
+      </select>
     </div>
     <div id="table-wrap"></div>
   </div>
@@ -200,6 +204,7 @@ function render() {
   renderChart(searched);
   renderCount(rows.length);
   renderTable(rows);
+  if (state.sortKey === "date") document.getElementById("sort-mobile").value = String(state.sortDir); /* keep the phone sort menu in step */
   setStickyOffsets(); /* the count line can wrap */
   pinToHost();        /* new table header cells need moving into place when embedded */
 }
@@ -346,6 +351,13 @@ document.getElementById("table-wrap").addEventListener("click", e => {
   if (!th) return;
   if (state.sortKey === th.dataset.key) state.sortDir = -state.sortDir;
   else { state.sortKey = th.dataset.key; state.sortDir = 1; }
+  render();
+});
+
+/* Phones: the sort menu (no table header there) sorts by date, newest or oldest first. */
+document.getElementById("sort-mobile").addEventListener("change", e => {
+  state.sortKey = "date";
+  state.sortDir = +e.target.value;
   render();
 });
 
