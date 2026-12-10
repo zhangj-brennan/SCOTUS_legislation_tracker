@@ -370,30 +370,7 @@ window.addEventListener("resize", () => {
 
 
 /* =====================================================================================
-   11. EMBED SCROLL LOCK: when embedded in an iframe, scrolling stays locked until the
-   iframe fills the screen, so the host page scrolls first, then the laws scroll inside.
-   ===================================================================================== */
-
-/* A fixed, invisible probe covers the top of the iframe's view, no taller than ~70% of the
-   device screen (so it can fit on screen even when the iframe is taller than the window).
-   Unlocked once at least 95% of it is visible on the host page. */
-if (window.self !== window.top && "IntersectionObserver" in window) {
-  const probe = document.createElement("div");
-  const sizeProbe = () => {
-    const h = Math.min(window.innerHeight, Math.round((screen.availHeight || window.innerHeight) * 0.7));
-    probe.style.cssText = `position: fixed; top: 0; left: 0; right: 0; height: ${h}px; pointer-events: none; visibility: hidden;`;
-  };
-  sizeProbe();
-  window.addEventListener("resize", sizeProbe);
-  document.body.appendChild(probe);
-  new IntersectionObserver(([entry]) => {
-    document.documentElement.classList.toggle("scroll-locked", entry.intersectionRatio < 0.95);
-  }, { threshold: [0, 0.25, 0.5, 0.75, 0.9, 0.95, 1] }).observe(probe);
-}
-
-
-/* =====================================================================================
-   12. START: measure layout, load the CSV, draw the page (or show the error).
+   11. START: measure layout, load the CSV, draw the page (or show the error).
    ===================================================================================== */
 
 setStickyOffsets();
