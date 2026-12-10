@@ -395,34 +395,64 @@ function reportHeight() {
   parent.postMessage({ type: "tracker-height", height: Math.ceil(h) }, "*");
 }
 
-/* Stacks the pinned parts at the top of the host's screen; they stop together at the end of the table.
-   Desktop: title, chart, toolbar, table header. Phones: title, toolbar. */
-function pinToHost() {
-  if (!state.host.active) return;
+/* Pinned parts at the top of the host's screen, stacked; they stop together at the end of the table.
+   Desktop: title, chart, toolbar, table header. Phones: title, toolbar.
+   Measuring is split from moving: measurePins() reads the layout (after load, resize, filtering or
+   new table rows), and applyPins() only writes transforms, so a scroll never forces a layout pass. */
+let pinLayout = null; /* { boxes: [{ el, top, h, shift }], stackH, tableEnd } in page coordinates */
+
+/* The header row moves via its cells; every other part moves itself */
+function setShift(el, s) {
+  el.dataset.shift = s;
+  const thead = document.querySelector("thead");
+  (el === thead ? [...thead.querySelectorAll("th")] : [el]).forEach(t => { t.style.transform = s ? `translateY(${s}px)` : ""; });
+}
+
+function measurePins() {
   const title = document.getElementById("title"), chart = document.getElementById("chart");
   const toolbar = document.querySelector(".toolbar"), thead = document.querySelector("thead");
   const pinned = [title, DESKTOP.matches && chart, toolbar, DESKTOP.matches && thead].filter(Boolean);
 
-  /* The header row moves via its cells; every other part moves itself */
-  const setShift = (el, s) => {
-    el.dataset.shift = s;
-    (el === thead ? [...thead.querySelectorAll("th")] : [el]).forEach(t => { t.style.transform = s ? `translateY(${s}px)` : ""; });
-  };
   /* Unpinned parts (e.g. chart after switching to phone width) go back to their place */
   [title, chart, toolbar, thead].forEach(el => { if (el && !pinned.includes(el)) setShift(el, 0); });
 
-  /* Natural positions: undo each part's current shift (the thead itself is never shifted) */
+  /* Natural positions: undo each part's current shift (the thead itself is never shifted).
+     The page itself never scrolls in this mode, so screen positions are page positions. */
   const boxes = pinned.map(el => {
     const r = el.getBoundingClientRect();
-    return { el, top: r.top - (el === thead ? 0 : +(el.dataset.shift || 0)), h: r.height };
+    return { el, top: r.top - (el === thead ? 0 : +(el.dataset.shift || 0)), h: r.height, shift: null };
   });
-  const stackH = boxes.reduce((sum, b) => sum + b.h, 0);
-  const tableEnd = document.getElementById("table-wrap").getBoundingClientRect().bottom;
+  pinLayout = {
+    boxes,
+    stackH: boxes.reduce((sum, b) => sum + b.h, 0),
+    tableEnd: document.getElementById("table-wrap").getBoundingClientRect().bottom
+  };
+}
 
+function applyPins() {
+  if (!pinLayout) return;
+  const { boxes, stackH, tableEnd } = pinLayout;
   /* y: how far the host has scrolled past this page's top, capped so the stack ends with the table */
   const y = Math.min(Math.max(0, -state.host.top), tableEnd - stackH);
   let above = 0;
-  boxes.forEach(b => { setShift(b.el, Math.max(0, y + above - b.top)); above += b.h; });
+  boxes.forEach(b => {
+    const s = Math.round(Math.max(0, y + above - b.top));
+    if (s !== b.shift) { b.shift = s; setShift(b.el, s); } /* skip parts that haven't moved */
+    above += b.h;
+  });
+}
+
+/* Re-measure and re-pin: after anything that changes the layout */
+function pinToHost() {
+  if (!state.host.active) return;
+  measurePins();
+  applyPins();
+}
+
+/* Host scroll messages can arrive several times per frame: keep the latest, move once per frame */
+let pinFrame = 0;
+function schedulePins() {
+  if (!pinFrame) pinFrame = requestAnimationFrame(() => { pinFrame = 0; applyPins(); });
 }
 
 if (window.self !== window.top) {
@@ -444,7 +474,7 @@ if (window.self !== window.top) {
       reportHeight();
     }
     state.host.top = e.data.top - (typeof e.data.offset === "number" ? e.data.offset : HOST_OFFSET);
-    pinToHost();
+    if (pinLayout) schedulePins(); else pinToHost();
   });
 }
 
