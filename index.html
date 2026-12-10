@@ -379,14 +379,25 @@ window.addEventListener("resize", () => {
    Message types match the AI tracker's, so the same host script works.
    ===================================================================================== */
 
-/* Space covered by the host site's fixed header, from ?offset= (e.g. 2.75rem; rem = 16px, px also works). */
-const HOST_OFFSET = (() => {
-  const m = (new URLSearchParams(location.search).get("offset") || "").trim().match(/^(\d*\.?\d+)\s*(rem|em|px)?$/i);
-  return m ? parseFloat(m[1]) * (/r?em/i.test(m[2] || "") ? 16 : 1) : 0;
-})();
+/* Space covered by the host site's fixed header: ?offset= on desktop, ?offset-mobile= on phones
+   (falls back to ?offset=). E.g. 2.75rem; rem = 16px, px also works. */
+const parseOffset = name => {
+  const m = (new URLSearchParams(location.search).get(name) || "").trim().match(/^(\d*\.?\d+)\s*(rem|em|px)?$/i);
+  return m ? parseFloat(m[1]) * (/r?em/i.test(m[2] || "") ? 16 : 1) : null;
+};
+const OFFSET_DESKTOP = parseOffset("offset") ?? 0;
+const OFFSET_MOBILE = parseOffset("offset-mobile") ?? OFFSET_DESKTOP;
 
 /* Desktop layout: the chart and table header are pinned too (matches style.css). */
 const DESKTOP = window.matchMedia("(min-width: 641px)");
+
+/* The host header's height for the current layout; also sizes the white band above the pinned title */
+let bandOffset = null;
+function hostOffset() {
+  const o = DESKTOP.matches ? OFFSET_DESKTOP : OFFSET_MOBILE;
+  if (o !== bandOffset) { bandOffset = o; document.documentElement.style.setProperty("--host-offset", o + "px"); }
+  return o;
+}
 
 /* Sends this page's full height to the host. */
 function reportHeight() {
@@ -469,12 +480,11 @@ if (window.self !== window.top) {
     if (!state.host.active) {
       state.host.active = true;
       document.documentElement.classList.add("host-sized");
-      document.documentElement.style.setProperty("--host-offset", HOST_OFFSET + "px");
       window.scrollTo(0, 0);
       new ResizeObserver(() => { reportHeight(); pinToHost(); }).observe(document.getElementById("container"));
       reportHeight();
     }
-    state.host.top = e.data.top - (typeof e.data.offset === "number" ? e.data.offset : HOST_OFFSET);
+    state.host.top = e.data.top - (typeof e.data.offset === "number" ? e.data.offset : hostOffset());
     if (pinLayout) schedulePins(); else pinToHost();
   });
 }
