@@ -469,6 +469,7 @@ if (window.self !== window.top) {
     if (!state.host.active) {
       state.host.active = true;
       document.documentElement.classList.add("host-sized");
+      document.documentElement.style.setProperty("--host-offset", HOST_OFFSET + "px");
       window.scrollTo(0, 0);
       new ResizeObserver(() => { reportHeight(); pinToHost(); }).observe(document.getElementById("container"));
       reportHeight();

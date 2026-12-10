@@ -218,6 +218,13 @@ html.host-sized #title,
 html.host-sized #chart,
 html.host-sized .toolbar,
 html.host-sized th { position: relative; top: 0; will-change: transform; }
+/* White band above the pinned title, filling the space down from the host's fixed header (?offset=)
+   so rows scrolling past don't show between that header and the title. Hidden above the iframe until pinned. */
+html.host-sized #title::before {
+  content: ""; position: absolute; left: 0; right: 0;
+  bottom: calc(100% + 3px); /* above the 3px top border */
+  height: var(--host-offset, 0px); background: var(--bg);
+}
 
 th[data-key] { cursor: pointer; user-select: none; } /* only the amount column sorts */
 th .arrow { display: inline-block; width: 10px; margin-left: 4px; }
