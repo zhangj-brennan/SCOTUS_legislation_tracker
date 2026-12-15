@@ -9,7 +9,7 @@
 <body>
 <div id="container">
   <div id="title">
-    <h1>Congress &amp; the Court: Appendix Timeline</h1>
+    <h1>Major Legislation</h1>
   </div>
   <div class="panel">
     <div id="chart" class="chart"></div>
@@ -17,8 +17,8 @@
       <span class="count" id="count" aria-live="polite"></span>
       <input type="search" id="search" placeholder="Search" aria-label="Search laws">
       <select id="sort-mobile" aria-label="Sort by date">
-        <option value="-1">Newest first</option>
         <option value="1">Oldest first</option>
+        <option value="-1">Newest first</option>
       </select>
     </div>
     <div id="table-wrap"></div>
@@ -73,7 +73,7 @@ const state = {
   data: [],           /* all rows loaded from the CSV */
   query: "",          /* search box text */
   sortKey: "date",    /* column being sorted */
-  sortDir: -1,        /* 1 = ascending, -1 = descending (newest first on load) */
+  sortDir: 1,         /* 1 = ascending, -1 = descending (oldest first on load) */
   activeDecade: null, /* decade picked in the chart, e.g. 1860; null = all */
   host: { active: false, top: 0 }, /* host-sized embed: on, and the iframe's top on the host's screen */
 };
