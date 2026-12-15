@@ -78,6 +78,12 @@ const state = {
   host: { active: false, top: 0 }, /* host-sized embed: on, and the iframe's top on the host's screen */
 };
 
+/* Split embed (prototype, see test-embed.html): ?part=title, controls or table shows one part of the page,
+   and the host page pins the title and controls itself with CSS position: sticky. */
+const PART = ["title", "controls", "table"].includes(new URLSearchParams(location.search).get("part"))
+  ? new URLSearchParams(location.search).get("part") : null;
+if (PART) document.documentElement.classList.add("split", "part-" + PART);
+
 
 /* =====================================================================================
    4. CSV LOADING: bytes → text → rows → records.
@@ -207,6 +213,7 @@ function render() {
   if (state.sortKey === "date") document.getElementById("sort-mobile").value = String(state.sortDir); /* keep the phone sort menu in step */
   setStickyOffsets(); /* the count line can wrap */
   pinToHost();        /* new table header cells need moving into place when embedded */
+  sendSplitState();   /* split embed: the table part follows the controls part */
 }
 
 /* Writes "Showing X of Y laws", plus the picked decade and a clear button. */
@@ -221,9 +228,10 @@ function renderCount(shown) {
 function renderTable(rows) {
   const head = COLUMNS.map(c => {
     const arrow = state.sortKey === c.field ? (state.sortDir > 0 ? "▲" : "▼") : "";
-    return `<th${c.sortable ? ` data-key="${esc(c.field)}"` : ""}>${esc(c.label)}<span class="arrow">${arrow}</span></th>`;
+    return `<th class="${c.cls || ""}"${c.sortable ? ` data-key="${esc(c.field)}"` : ""}>${esc(c.label)}<span class="arrow">${arrow}</span></th>`;
   }).join("");
-  const body = rows.length
+  const body = PART === "controls" ? "" /* split embed: the rows are in the table part */
+    : rows.length
     ? rows.map(r => `<tr class="main">${COLUMNS.map(c => renderCell(r, c)).join("")}</tr>`).join("")
     : `<tr><td class="empty" colspan="${COLUMNS.length}">No match</td></tr>`;
   document.getElementById("table-wrap").innerHTML =
@@ -246,6 +254,7 @@ function renderCell(r, col) {
 
 /* Draws the chart and wires its tooltip and click-to-filter. */
 function renderChart(records) {
+  if (PART === "table") return; /* split embed: the chart is in the controls part */
   state.chartRecords = records; /* kept so a window resize can redraw */
   const el = document.getElementById("chart");
 
@@ -478,7 +487,7 @@ function schedulePins() {
   if (!pinFrame) pinFrame = requestAnimationFrame(() => { pinFrame = 0; applyPins(); });
 }
 
-if (window.self !== window.top) {
+if (window.self !== window.top && !PART) {
   /* Announce the height until the host script answers (it may load after the iframe). Stops after ~30s. */
   let tries = 0;
   const announce = setInterval(() => {
@@ -498,6 +507,37 @@ if (window.self !== window.top) {
     }
     state.host.top = e.data.top - (typeof e.data.offset === "number" ? e.data.offset : hostOffset());
     if (pinLayout) schedulePins(); else pinToHost();
+  });
+}
+
+
+/* =====================================================================================
+   11b. SPLIT EMBED (prototype): each part reports its height to the host; the controls part
+   also reports where its toolbar starts (the host pins it from there), and sends its
+   search, decade and sort to the host, which passes them on to the table part.
+   ===================================================================================== */
+
+function sendSplitState() {
+  if (PART !== "controls" || window.self === window.top) return;
+  const { query, activeDecade, sortKey, sortDir } = state;
+  parent.postMessage({ type: "split-state", state: { query, activeDecade, sortKey, sortDir } }, "*");
+}
+
+if (PART && window.self !== window.top) {
+  const c = document.getElementById("container");
+  const sendSize = () => {
+    const msg = { type: "split-size", part: PART,
+      height: Math.ceil(c.getBoundingClientRect().bottom + parseFloat(getComputedStyle(c).marginBottom)) };
+    if (PART === "controls") msg.stickAt = document.querySelector(".toolbar").getBoundingClientRect().top;
+    parent.postMessage(msg, "*");
+  };
+  new ResizeObserver(sendSize).observe(c);
+
+  /* Table part: show what the controls part picked */
+  window.addEventListener("message", e => {
+    if (PART !== "table" || e.source !== window.parent || !e.data || e.data.type !== "split-state") return;
+    Object.assign(state, e.data.state);
+    if (state.data.length) render();
   });
 }
 

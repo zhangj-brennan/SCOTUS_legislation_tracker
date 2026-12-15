@@ -351,3 +351,20 @@ td.empty { text-align: center; padding: 20px 8px; }
   padding: 1px 8px; border: 1px solid #000; border-radius: 0; background: #fff; cursor: pointer;
 }
 .clear-decade:hover { background: #f0f0f0; }
+
+/* ---------------- Split embed (prototype, ?part=): the host pins the title and controls ----------------
+   Each part is its own iframe, sized to its content, so nothing scrolls inside it. */
+html.split, html.split body { overflow: hidden; }
+html.split #container { margin-bottom: 0; }
+html.part-title .panel,
+html.part-controls #title,
+html.part-table #title, html.part-table #chart, html.part-table .toolbar, html.part-table thead { display: none; }
+html.part-controls tbody { display: none; }
+html.part-table #container { margin-bottom: 40px; }
+/* Headings (controls part) and rows (table part) are separate tables: fixed widths keep the columns lined up */
+html.split table { table-layout: fixed; }
+@media (min-width: 641px) {
+  html.split .num { width: 18%; }
+  html.split .cite { width: 20%; }
+  html.split .name { width: 62%; }
+}
