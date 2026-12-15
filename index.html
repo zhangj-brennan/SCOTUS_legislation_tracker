@@ -391,14 +391,14 @@ window.addEventListener("resize", () => {
    ===================================================================================== */
 
 /* Space covered by the host site's fixed header, plus a little white above the pinned title.
-   Defaults: 54px on desktop, 84px on phones. ?offset= and ?offset-mobile= in the embed address
+   Defaults: 154px on desktop, 184px on phones. ?offset= and ?offset-mobile= in the embed address
    override them (e.g. 2.75rem; rem = 16px, px also works). */
 const parseOffset = name => {
   const m = (new URLSearchParams(location.search).get(name) || "").trim().match(/^(\d*\.?\d+)\s*(rem|em|px)?$/i);
   return m ? parseFloat(m[1]) * (/r?em/i.test(m[2] || "") ? 16 : 1) : null;
 };
-const OFFSET_DESKTOP = parseOffset("offset") ?? 54;
-const OFFSET_MOBILE = parseOffset("offset-mobile") ?? 84;
+const OFFSET_DESKTOP = parseOffset("offset") ?? 154;
+const OFFSET_MOBILE = parseOffset("offset-mobile") ?? 184;
 
 /* Desktop layout: the table header is pinned too (matches style.css). */
 const DESKTOP = window.matchMedia("(min-width: 641px)");
