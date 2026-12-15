@@ -328,15 +328,14 @@ function renderChart(records) {
 
 
 /* =====================================================================================
-   9. STICKY LAYOUT: measures title, chart and toolbar heights so they stack when scrolling.
+   9. STICKY LAYOUT: measures title and toolbar heights so they stack when scrolling.
    ===================================================================================== */
 
-/* Sets --title-h, --chart-h and --toolbar-h (used by style.css) from the real element heights. */
+/* Sets --title-h and --toolbar-h (used by style.css) from the real element heights. */
 function setStickyOffsets() {
   const root = document.documentElement.style;
   const h = el => el.getBoundingClientRect().height + "px";
   root.setProperty("--title-h", h(document.getElementById("title")));
-  root.setProperty("--chart-h", h(document.getElementById("chart")));
   root.setProperty("--toolbar-h", h(document.querySelector(".toolbar")));
 }
 
@@ -401,7 +400,7 @@ const parseOffset = name => {
 const OFFSET_DESKTOP = parseOffset("offset") ?? 54;
 const OFFSET_MOBILE = parseOffset("offset-mobile") ?? 84;
 
-/* Desktop layout: the chart and table header are pinned too (matches style.css). */
+/* Desktop layout: the table header is pinned too (matches style.css). */
 const DESKTOP = window.matchMedia("(min-width: 641px)");
 
 /* The host header's height for the current layout; also sizes the white band above the pinned title */
@@ -420,7 +419,7 @@ function reportHeight() {
 }
 
 /* Pinned parts at the top of the host's screen, stacked; they stop together at the end of the table.
-   Desktop: title, chart, toolbar, table header. Phones: title, toolbar.
+   Desktop: title, toolbar, table header. Phones: title, toolbar. The chart scrolls away.
    Measuring is split from moving: measurePins() reads the layout (after load, resize, filtering or
    new table rows), and applyPins() only writes transforms, so a scroll never forces a layout pass. */
 let pinLayout = null; /* { boxes: [{ el, top, h, shift }], stackH, tableEnd } in page coordinates */
@@ -433,12 +432,12 @@ function setShift(el, s) {
 }
 
 function measurePins() {
-  const title = document.getElementById("title"), chart = document.getElementById("chart");
+  const title = document.getElementById("title");
   const toolbar = document.querySelector(".toolbar"), thead = document.querySelector("thead");
-  const pinned = [title, DESKTOP.matches && chart, toolbar, DESKTOP.matches && thead].filter(Boolean);
+  const pinned = [title, toolbar, DESKTOP.matches && thead].filter(Boolean);
 
-  /* Unpinned parts (e.g. chart after switching to phone width) go back to their place */
-  [title, chart, toolbar, thead].forEach(el => { if (el && !pinned.includes(el)) setShift(el, 0); });
+  /* Unpinned parts (e.g. table header after switching to phone width) go back to their place */
+  [title, toolbar, thead].forEach(el => { if (el && !pinned.includes(el)) setShift(el, 0); });
 
   /* Natural positions: undo each part's current shift (the thead itself is never shifted).
      The page itself never scrolls in this mode, so screen positions are page positions. */

@@ -78,7 +78,7 @@ h1 {
 }
 
 .panel {
-  margin-top: 0; /* the space above the chart is the chart's own top padding, so it stays when the chart sticks */
+  margin-top: 0; /* the space above the chart is the chart's own top padding */
 }
 
 /* ---------------- Filter button groups (label to the left of the buttons) ---------------- */
@@ -214,17 +214,14 @@ th {
 }
 
 /* Sticky stack while the rows scroll.
-   Desktop: title, chart, toolbar, table header. Phones: title, toolbar (chart scrolls away).
-   Heights are measured by the page script (--title-h, --chart-h, --toolbar-h).
+   Desktop: title, toolbar, table header. Phones: title, toolbar. The chart scrolls away.
+   Heights are measured by the page script (--title-h, --toolbar-h).
    Each sticky part also paints a 4px band of white upward, tucked under the part above,
    so no sliver of scrolling rows shows through a fractional-pixel gap. */
 .toolbar { position: sticky; z-index: 7; top: var(--title-h, 41px);
            box-shadow: 0 -4px 0 var(--bg); }
 @media (min-width: 641px) {
-  #chart   { position: sticky; z-index: 8; top: var(--title-h, 41px);
-             box-shadow: 0 -4px 0 var(--bg); }
-  .toolbar { top: calc(var(--title-h, 41px) + var(--chart-h, 0px)); }
-  th       { position: sticky; z-index: 6; top: calc(var(--title-h, 41px) + var(--chart-h, 0px) + var(--toolbar-h, 27px));
+  th       { position: sticky; z-index: 6; top: calc(var(--title-h, 41px) + var(--toolbar-h, 27px));
              box-shadow: inset 0 -2px 0 #000, 0 -4px 0 var(--bg); }
 }
 /* Host-sized embed (Drupal script): the iframe is as tall as the page, so nothing scrolls inside it.
@@ -232,7 +229,6 @@ th {
 html.host-sized,
 html.host-sized body { overflow: hidden; }
 html.host-sized #title,
-html.host-sized #chart,
 html.host-sized .toolbar,
 html.host-sized th { position: relative; top: 0; will-change: transform; }
 /* White band above the pinned title, filling the space down from the host's fixed header (?offset=)
